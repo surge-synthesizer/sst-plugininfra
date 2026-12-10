@@ -14,6 +14,7 @@
 #define CATCH_CONFIG_RUNNER
 #include "catch2/catch2.hpp"
 
+#include <cstring>
 #include <iostream>
 #include <string>
 #include <fstream>
@@ -25,6 +26,7 @@
 #include <sst/plugininfra/strnatcmp.h>
 #include "sst/plugininfra/keybindings.h"
 #include "filesystem/import.h"
+#include "tinyxml/tinyxml.h"
 
 TEST_CASE("FileSystem")
 {
@@ -571,6 +573,42 @@ TEST_CASE("Error when opening a non-existent file")
     INFO(res);
     REQUIRE(!res.empty());
     std::cout << "Forced ErrorMessage is [" << res << "]" << std::endl;
+}
+
+namespace
+{
+struct TiXmlCharProbe : TiXmlBase
+{
+    static const char *getChar(const char *p, char *value, int *length)
+    {
+        return GetChar(p, value, length, TIXML_ENCODING_UTF8);
+    }
+};
+} // namespace
+
+TEST_CASE("A truncated UTF-8 sequence stops at the end of the text")
+{
+    SECTION("Reading a character never steps past the terminator")
+    {
+        const char text[] = "\xF4";
+        char value[4]{};
+        int length{0};
+        auto next = TiXmlCharProbe::getChar(text, value, &length);
+        REQUIRE(next - text == 1);
+        REQUIRE(*next == 0);
+    }
+
+    SECTION("A document ending mid-sequence parses within its buffer")
+    {
+        // exactly sized so an address sanitizer sees any read past the end
+        const std::string xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><wtmeta>x\xF4";
+        auto buffer = std::make_unique<char[]>(xml.size() + 1);
+        memcpy(buffer.get(), xml.c_str(), xml.size() + 1);
+
+        TiXmlDocument doc;
+        doc.Parse(buffer.get(), nullptr, TIXML_ENCODING_UTF8);
+        REQUIRE(doc.Error());
+    }
 }
 
 int main(int argc, char **argv)
