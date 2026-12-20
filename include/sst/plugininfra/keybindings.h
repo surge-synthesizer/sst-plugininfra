@@ -52,7 +52,7 @@ template <typename FUNCS, int maxFunc, typename KEY /* = juce::KeyPress */> stru
     KeyMapManager(const fs::path &productPath, const std::string &productName,
                   const std::function<std::string(FUNCS)> &e2S,
                   const std::function<void(const std::string &, const std::string &)> &errHandle)
-        : enumToString(e2S), productPath(productPath), productName(productName)
+        : enumToString(e2S), productName(productName), productPath(productPath)
     {
         for (int i = 0; i < maxFunc; ++i)
         {
@@ -85,9 +85,9 @@ template <typename FUNCS, int maxFunc, typename KEY /* = juce::KeyPress */> stru
 
         bool active{true};
 
-        Binding(uint32_t mod, char tc) : type(TEXTCHAR), textChar(tc), modifier(mod) {}
-        Binding(uint32_t mod, int kc) : type(KEYCODE), keyCode(kc), modifier(mod) {}
-        Binding(int kc) : type(KEYCODE), keyCode(kc), modifier(NONE) {}
+        Binding(uint32_t mod, char tc) : type(TEXTCHAR), modifier(mod), textChar(tc) {}
+        Binding(uint32_t mod, int kc) : type(KEYCODE), modifier(mod), keyCode(kc) {}
+        Binding(int kc) : type(KEYCODE), modifier(NONE), keyCode(kc) {}
         Binding() {}
 
         bool operator==(const Binding &other) const
