@@ -50,6 +50,19 @@ fs::path homePath()
     throw std::runtime_error{"No home directory: HOME is unset and the account has none"};
 }
 
+fs::path createTemporaryDirectory(const std::string &prefix)
+{
+    fs::path base{"/tmp"};
+    if (const char *t = std::getenv("TMPDIR"); t && t[0] == '/')
+        base = t;
+
+    auto templ = (base / (prefix + "-XXXXXX")).native();
+    if (!mkdtemp(templ.data()))
+        throw std::runtime_error{"Can't create a temporary directory in " + base.native() + ": " +
+                                 strerror(errno)};
+    return fs::path{templ};
+}
+
 fs::path sharedLibraryBinaryPath()
 {
     Dl_info info;

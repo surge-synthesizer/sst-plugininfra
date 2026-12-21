@@ -37,6 +37,13 @@ extern std::string CMAKE_INSTALL_PREFIX;
 fs::path homePath();
 
 /*
+ * createTemporaryDirectory makes a new, uniquely named directory, readable only by this user,
+ * in the OS temporary folder and returns its path. Each call makes another one. It throws
+ * std::runtime_error if it can't. One use is a stand-in user folder when homePath() throws.
+ */
+fs::path createTemporaryDirectory(const std::string &prefix);
+
+/*
  * sharedLibraryBinaryPath is the path to the running loaded dll which has linked this
  * and can be used to find the dll location for portable installs and the like
  */
