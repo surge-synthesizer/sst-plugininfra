@@ -46,7 +46,28 @@ fs::path knownFolderPath(REFKNOWNFOLDERID rfid, const std::string &idealName)
     return path;
 }
 
-fs::path homePath() { return knownFolderPath(FOLDERID_Profile, "Home (Profile)"); }
+fs::path homePath()
+{
+    try
+    {
+        return knownFolderPath(FOLDERID_Profile, "Home (Profile)");
+    }
+    catch (const std::runtime_error &)
+    {
+        auto n = ::GetEnvironmentVariableW(L"USERPROFILE", nullptr, 0);
+        if (n > 1)
+        {
+            std::wstring s(n, L'\0');
+            auto got = ::GetEnvironmentVariableW(L"USERPROFILE", s.data(), n);
+            if (got > 0 && got < n)
+            {
+                s.resize(got);
+                return fs::path{s};
+            }
+        }
+        throw;
+    }
+}
 
 fs::path sharedLibraryBinaryPath()
 {

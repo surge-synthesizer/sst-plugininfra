@@ -20,6 +20,7 @@
 #include <vector>
 #include <cstdlib>
 #include <unistd.h>
+#include <pwd.h>
 
 namespace sst
 {
@@ -224,6 +225,42 @@ TEST_CASE("Linux documents folder")
     {
         FakeHome h;
         setenv("XDG_DATA_HOME", (h.home / "data").c_str(), 1);
+        REQUIRE(paths::bestLibrarySharedVendorFolderPathFor("V", "P", true) ==
+                h.home / "data" / "V" / "P");
+    }
+}
+
+TEST_CASE("Linux home without HOME")
+{
+    namespace paths = sst::plugininfra::paths;
+
+    auto *pw = getpwuid(geteuid());
+    REQUIRE(pw);
+    auto accountHome = fs::path{pw->pw_dir};
+
+    SECTION("Unset HOME uses the account home")
+    {
+        FakeHome h;
+        unsetenv("HOME");
+        REQUIRE(paths::homePath() == accountHome);
+    }
+
+    SECTION("Empty or relative HOME uses the account home")
+    {
+        for (auto bad : {"", "relative/home"})
+        {
+            FakeHome h;
+            setenv("HOME", bad, 1);
+            INFO("HOME=" << bad);
+            REQUIRE(paths::homePath() == accountHome);
+        }
+    }
+
+    SECTION("XDG_DATA_HOME needs no home")
+    {
+        FakeHome h;
+        setenv("XDG_DATA_HOME", (h.home / "data").c_str(), 1);
+        unsetenv("HOME");
         REQUIRE(paths::bestLibrarySharedVendorFolderPathFor("V", "P", true) ==
                 h.home / "data" / "V" / "P");
     }

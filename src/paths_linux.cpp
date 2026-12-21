@@ -19,6 +19,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dlfcn.h>
+#include <errno.h>
+#include <pwd.h>
+#include <unistd.h>
+#include <vector>
 
 namespace sst
 {
@@ -29,9 +33,21 @@ namespace paths
 fs::path homePath()
 {
     const char *const path = std::getenv("HOME");
-    if (!path || !path[0])
-        throw std::runtime_error{"The environment variable HOME is unset or empty"};
-    return fs::path{path};
+    if (path && path[0] == '/')
+        return fs::path{path};
+
+    // services started without a user (systemd with no User=) get no HOME
+    auto sz = sysconf(_SC_GETPW_R_SIZE_MAX);
+    std::vector<char> buf(sz > 0 ? sz : 4096);
+    passwd pw{}, *found{nullptr};
+    int res;
+    while ((res = getpwuid_r(geteuid(), &pw, buf.data(), buf.size(), &found)) == ERANGE &&
+           buf.size() < (1 << 20))
+        buf.resize(buf.size() * 2);
+    if (res == 0 && found && found->pw_dir && found->pw_dir[0] == '/')
+        return fs::path{found->pw_dir};
+
+    throw std::runtime_error{"No home directory: HOME is unset and the account has none"};
 }
 
 fs::path sharedLibraryBinaryPath()
@@ -241,8 +257,6 @@ fs::path bestLibrarySharedVendorFolderPathFor(const std::string &vendorName,
 {
     if (userLevel)
     {
-        fs::path home = homePath();
-
         if (auto xdgDataPath = xdgBaseDir("XDG_DATA_HOME"); !xdgDataPath.empty())
         {
             if (!vendorName.empty())
@@ -252,6 +266,7 @@ fs::path bestLibrarySharedVendorFolderPathFor(const std::string &vendorName,
         }
         else
         {
+            auto home = homePath();
             if (!vendorName.empty())
                 return home / ".local" / "share" / vendorName / productName;
             else
