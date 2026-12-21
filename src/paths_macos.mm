@@ -18,9 +18,15 @@ namespace paths
 fs::path homePath()
 {
     const char *const path = std::getenv("HOME");
-    if (!path || !path[0])
-        throw std::runtime_error{"The environment variable HOME is unset or empty"};
-    return fs::path{path};
+    if (path && path[0] == '/')
+        return fs::path{path};
+
+    // the account's home, or the sandbox container
+    auto *h = NSHomeDirectory();
+    if (h && h.length > 0)
+        return fs::path{[h fileSystemRepresentation]};
+
+    throw std::runtime_error{"No home directory: HOME is unset and the account has none"};
 }
 
 fs::path sharedLibraryBinaryPath()
