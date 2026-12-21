@@ -20,6 +20,8 @@
 #include <vector>
 #include <string>
 #include <sstream>
+#include <random>
+#include <iomanip>
 
 namespace sst
 {
@@ -67,6 +69,28 @@ fs::path homePath()
         }
         throw;
     }
+}
+
+fs::path createTemporaryDirectory(const std::string &prefix)
+{
+    wchar_t buf[MAX_PATH + 1];
+    auto n = ::GetTempPathW(MAX_PATH + 1, buf);
+    if (n == 0 || n > MAX_PATH)
+        throw std::runtime_error{"Can't find the temporary folder"};
+    auto base = fs::path{std::wstring(buf, n)};
+
+    std::random_device rd;
+    for (int attempt = 0; attempt < 100; ++attempt)
+    {
+        std::ostringstream name;
+        name << prefix << "-" << std::hex << std::setw(8) << std::setfill('0') << rd();
+        auto p = base / name.str();
+        if (::CreateDirectoryW(p.c_str(), nullptr))
+            return p;
+        if (::GetLastError() != ERROR_ALREADY_EXISTS)
+            break;
+    }
+    throw std::runtime_error{"Can't create a temporary directory"};
 }
 
 fs::path sharedLibraryBinaryPath()

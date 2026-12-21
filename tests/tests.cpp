@@ -616,3 +616,26 @@ int main(int argc, char **argv)
     int result = Catch::Session().run(argc, argv);
     return result;
 }
+
+TEST_CASE("Temporary directory")
+{
+    namespace paths = sst::plugininfra::paths;
+
+    auto a = paths::createTemporaryDirectory("sstpi-test");
+    auto b = paths::createTemporaryDirectory("sstpi-test");
+    INFO("made " << a.u8string() << " and " << b.u8string());
+
+    REQUIRE(fs::is_directory(a));
+    REQUIRE(fs::is_directory(b));
+    REQUIRE(a != b);
+    REQUIRE(fs::is_empty(a));
+    REQUIRE(a.filename().u8string().rfind("sstpi-test-", 0) == 0);
+
+#if !defined(_WIN32)
+    auto others = fs::perms::group_all | fs::perms::others_all;
+    REQUIRE((fs::status(a).permissions() & others) == fs::perms::none);
+#endif
+
+    fs::remove_all(a);
+    fs::remove_all(b);
+}
