@@ -5,26 +5,26 @@ function(version_from_git)
         message(FATAL_ERROR "Unable to find GIT")
     endif()
 
-    # Make this an arg
-    set(WD ".")
+    # ninja re-runs cmake from the build dir, which may be outside the repo
+    set(WD "${CMAKE_SOURCE_DIR}")
 
     execute_process(
             COMMAND ${GIT_EXECUTABLE} rev-parse --abbrev-ref HEAD
-            WORKING_DIRECTORY ${WD}
+            WORKING_DIRECTORY "${WD}"
             OUTPUT_VARIABLE GIT_BRANCH
             OUTPUT_STRIP_TRAILING_WHITESPACE
     )
 
     execute_process(
             COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
-            WORKING_DIRECTORY ${WD}
+            WORKING_DIRECTORY "${WD}"
             OUTPUT_VARIABLE GIT_COMMIT_HASH
             OUTPUT_STRIP_TRAILING_WHITESPACE
     )
 
     execute_process(
             COMMAND ${GIT_EXECUTABLE} describe --tags --exact-match
-            WORKING_DIRECTORY ${WD}
+            WORKING_DIRECTORY "${WD}"
             OUTPUT_VARIABLE GIT_TAG
             ERROR_VARIABLE GIT_TAG_ERROR
             OUTPUT_STRIP_TRAILING_WHITESPACE
